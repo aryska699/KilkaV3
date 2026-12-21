@@ -24,6 +24,24 @@ jobs:
       - name: Build mod
         run: |
           unzip -q "pvptrainer-fabric-1.21.4-v3.zip" -d source
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("source/src/main/java/com/pvptrainer/module/TriggerBotModule.java")
+          source = path.read_text()
+          old_import = "import net.minecraft.entity.LivingEntity;\n"
+          new_import = old_import + "import net.minecraft.entity.effect.StatusEffects;\n"
+          if source.count(old_import) != 1:
+              raise SystemExit(f"Expected exactly one occurrence in {path}: {old_import}")
+          source = source.replace(old_import, new_import, 1)
+
+          old_check = "!player.hasBlindness()"
+          new_check = "!player.hasStatusEffect(StatusEffects.BLINDNESS)"
+          if source.count(old_check) != 2:
+              raise SystemExit(f"Expected exactly two occurrences in {path}: {old_check}")
+          source = source.replace(old_check, new_check)
+          path.write_text(source)
+          PY
           gradle -p source build --no-daemon
 
       - uses: actions/upload-artifact@v4
